@@ -61,6 +61,8 @@ import com.example.tampraktikum.network.RetrofitClient
 import com.example.tampraktikum.ui.theme.TAMPraktikumTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import coil.compose.AsyncImage
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,20 +106,51 @@ fun AppNavigation(navController: NavController) {
 fun DaftarMakananScreen(navController: NavController, onFoodsLoaded: (List<Food>) -> Unit = {}) {
     var foods by remember { mutableStateOf<List<Food>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    // state untuk mendeteksi error
+    var isError by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
             foods = RetrofitClient.instance.getFoods()
             onFoodsLoaded(foods)
             isLoading = false
+            isError = false // error false jika berhasil
         } catch (e: Exception) {
             isLoading = false
+            isError = true //  state menjadi true jika internet mati/gagal
         }
     }
 
     if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
+        }
+    } else if (isError || foods.isEmpty()) {
+        // tampilan saat error (Internet mati)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Gagal Memuat Data",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Red
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Pastikan koneksi internet Anda menyala",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     } else {
         LazyColumn(
@@ -158,9 +191,10 @@ fun DaftarMakananScreen(navController: NavController, onFoodsLoaded: (List<Food>
 
 @Composable
 fun FoodRowItem(food: Food, navController: NavController) {
-    val context = LocalContext.current
-    val resId = FoodSource.getResourceId(context, food.imageName)
-    val imageRes = if (resId != 0) resId else R.drawable.rendang
+    // bagian ini dihapus karena kita menggunakan coil
+//    val context = LocalContext.current
+//    val resId = FoodSource.getResourceId(context, food.imageName)
+//    val imageRes = if (resId != 0) resId else R.drawable.rendang
 
     Card(
         modifier = Modifier
@@ -175,9 +209,11 @@ fun FoodRowItem(food: Food, navController: NavController) {
         )
     ) {
         Column {
-            Image(
-                painter = painterResource(id = imageRes),
+            AsyncImage(
+                model = food.imageUrl,
                 contentDescription = food.nama,
+                placeholder = painterResource(id = R.drawable.rendang), // Gambar saat loading
+                error = painterResource(id = R.drawable.sate), // Gambar jika URL mati/gagal
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(100.dp),
@@ -205,9 +241,7 @@ fun DetailScreen(food: Food, navController: NavController, isFullScreen: Boolean
     var isLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    val resId = FoodSource.getResourceId(context, food.imageName)
-    val imageRes = if (resId != 0) resId else R.drawable.rendang
+
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Card(
@@ -220,9 +254,12 @@ fun DetailScreen(food: Food, navController: NavController, isFullScreen: Boolean
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                 Box {
-                    Image(
-                        painter = painterResource(id = imageRes),
+                    // Menggunakan Coil AsyncImage
+                    AsyncImage(
+                        model = food.imageUrl,
                         contentDescription = food.nama,
+                        placeholder = painterResource(id = R.drawable.rendang),
+                        error = painterResource(id = R.drawable.sate),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(200.dp)

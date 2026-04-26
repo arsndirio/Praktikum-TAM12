@@ -4,7 +4,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "https://gist.githubusercontent.com/ebimsa/a659f16a43f4d625fdcd4552c6bddf42/raw/812602ea48e8cb9c7d0423d8f88d91132b16770a/"
+    private const val BASE_URL = "https://gist.githubusercontent.com/arsndirio/44d1c2270f079672f31e2225dee008d1/raw/"
 
     val instance: ApiService by lazy {
         Retrofit.Builder()
